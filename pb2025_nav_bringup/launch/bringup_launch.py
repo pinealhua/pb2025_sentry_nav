@@ -35,23 +35,23 @@ from nav2_common.launch import ReplaceString, RewrittenYaml
 
 
 def generate_launch_description():
-    # Get the launch directory
+    # Get the launch directory 获取功能包路径
     bringup_dir = get_package_share_directory("pb2025_nav_bringup")
     launch_dir = os.path.join(bringup_dir, "launch")
 
-    # Create the launch configuration variables
+    # Create the launch configuration variables 引用启动参数
     namespace = LaunchConfiguration("namespace")
-    slam = LaunchConfiguration("slam")
-    map_yaml_file = LaunchConfiguration("map")
-    prior_pcd_file = LaunchConfiguration("prior_pcd_file")
+    slam = LaunchConfiguration("slam")         #启动时查找名为slam的启动参数
+    map_yaml_file = LaunchConfiguration("map") #加载栅格地图
+    prior_pcd_file = LaunchConfiguration("prior_pcd_file") #三维点云地图
     use_sim_time = LaunchConfiguration("use_sim_time")
-    params_file = LaunchConfiguration("params_file")
+    params_file = LaunchConfiguration("params_file") #ros2节点参数
     autostart = LaunchConfiguration("autostart")
     use_composition = LaunchConfiguration("use_composition")
     use_respawn = LaunchConfiguration("use_respawn")
     log_level = LaunchConfiguration("log_level")
 
-    # Create our own temporary YAML files that include substitutions
+    # Create our own temporary YAML files that include substitutions 参数替换规则  左边是需要在参数yaml查找的参数名称，右边是新值
     param_substitutions = {"use_sim_time": use_sim_time, "yaml_filename": map_yaml_file}
 
     # Only it applies when `namespace` is not empty.
@@ -69,16 +69,18 @@ def generate_launch_description():
         replacements={"<robot_namespace>": ("/", namespace)},
         condition=LaunchConfigurationNotEquals("namespace", ""),
     )
+    #判断namespace是否为空
 
     configured_params = ParameterFile(
         RewrittenYaml(
             source_file=params_file,
-            root_key=namespace,
-            param_rewrites=param_substitutions,
-            convert_types=True,
+            root_key=namespace,                 #为yaml添加外层键
+            param_rewrites=param_substitutions, #指定需要覆盖的参数
+            convert_types=True,                 #将字符串转换为其他类型
         ),
         allow_substs=True,
     )
+    #重写yaml
 
     stdout_linebuf_envvar = SetEnvironmentVariable(
         "RCUTILS_LOGGING_BUFFERED_STREAM", "1"
@@ -90,7 +92,7 @@ def generate_launch_description():
         "namespace", default_value="", description="Top-level namespace"
     )
 
-    declare_slam_cmd = DeclareLaunchArgument(
+    declare_slam_cmd = DeclareLaunchArgument(   #如果其他地方没有传入slam，就使用默认值false
         "slam", default_value="False", description="Whether run a SLAM"
     )
 
@@ -136,14 +138,14 @@ def generate_launch_description():
         "log_level", default_value="info", description="log level"
     )
 
-    # Specify the actions
+    # Specify the actions 启动模块
     bringup_cmd_group = GroupAction(
         [
             PushRosNamespace(namespace=namespace),
-            SetRemap("/tf", "tf"),
+            SetRemap("/tf", "tf"),                  # /tf是绝对话题名称，将绝对话题重映射为相对话题名称，能受到机器人命名空间的影响
             SetRemap("/tf_static", "tf_static"),
             Node(
-                condition=IfCondition(use_composition),
+                condition=IfCondition(use_composition), #启动组建化节点
                 name="nav2_container",
                 package="rclcpp_components",
                 executable="component_container_isolated",
@@ -155,20 +157,20 @@ def generate_launch_description():
                 PythonLaunchDescriptionSource(
                     os.path.join(launch_dir, "slam_launch.py")
                 ),
-                condition=IfCondition(slam),
+                condition=IfCondition(slam), #启动建图模式
                 launch_arguments={
                     "namespace": namespace,
                     "use_sim_time": use_sim_time,
                     "autostart": autostart,
                     "use_respawn": use_respawn,
                     "params_file": params_file,
-                }.items(),
+                }.items(),                    #总launch调用子launch时进行的参数传递
             ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(launch_dir, "localization_launch.py")
                 ),
-                condition=IfCondition(PythonExpression(["not ", slam])),
+                condition=IfCondition(PythonExpression(["not ", slam])),    #不是建图模式的情况下，启动定位模式
                 launch_arguments={
                     "namespace": namespace,
                     "map": map_yaml_file,
@@ -183,7 +185,7 @@ def generate_launch_description():
             ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
-                    os.path.join(launch_dir, "navigation_launch.py")
+                    os.path.join(launch_dir, "navigation_launch.py")    #启动导航主体，不管是建图还是定位
                 ),
                 launch_arguments={
                     "namespace": namespace,
