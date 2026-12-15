@@ -13,6 +13,7 @@
 # limitations under the License.
 
 
+#slam模式下建立新的环境地图
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -85,6 +86,7 @@ def generate_launch_description():
         "log_level", default_value="info", description="log level"
     )
 
+    #保存二维地图
     start_map_saver_server_cmd = Node(
         package="nav2_map_server",
         executable="map_saver_server",
@@ -95,6 +97,7 @@ def generate_launch_description():
         parameters=[configured_params],
     )
 
+    #管理地图保存服务
     start_lifecycle_manager_cmd = Node(
         package="nav2_lifecycle_manager",
         executable="lifecycle_manager",
@@ -108,6 +111,7 @@ def generate_launch_description():
         ],
     )
 
+    #将三维障碍物点云转换为二维激光扫描
     start_pointcloud_to_laserscan_node = Node(
         package="pointcloud_to_laserscan",
         executable="pointcloud_to_laserscan_node",
@@ -119,10 +123,11 @@ def generate_launch_description():
         arguments=["--ros-args", "--log-level", log_level],
         remappings=[
             ("cloud_in", "terrain_map_ext"),
-            ("scan", "obstacle_scan"),
+            ("scan", "obstacle_scan"),          #重映射，使用地形分析
         ],
     )
 
+    #需要laserscan   二维占用栅格地图，利用已有运动估计和激光扫描生成二维栅格地图
     start_sync_slam_toolbox_node = Node(
         package="slam_toolbox",
         executable="sync_slam_toolbox_node",
@@ -150,15 +155,15 @@ def generate_launch_description():
             configured_params,
             {"prior_pcd.enable": False},
             {"pcd_save.pcd_save_en": True},
-        ],
+        ],#不使用已有的先验点云，并且开启点云保存功能
         arguments=["--ros-args", "--log-level", log_level],
     )
 
     start_static_transform_node = Node(
         package="tf2_ros",
         executable="static_transform_publisher",
-        name="static_transform_publisher_map2odom",
-        output="screen",
+        name="static_transform_publisher_map2odom",             #设置两个坐标系原点与方向一致
+        output="screen",                                        #建图模式下使用静态变换暂时建立tf树
         arguments=[
             "--x",
             "0.0",

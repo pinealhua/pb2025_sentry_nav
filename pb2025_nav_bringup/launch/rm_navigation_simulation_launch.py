@@ -124,6 +124,7 @@ def generate_launch_description():
         "use_rviz", default_value="True", description="Whether to start RVIZ"
     )
 
+    #仿真点云处理节点   处理点云，补充time字段，适配后续算法
     start_velodyne_convert_tool = Node(
         package="ign_sim_pointcloud_tool",
         executable="ign_sim_pointcloud_tool_node",
@@ -133,6 +134,7 @@ def generate_launch_description():
         parameters=[configured_params],
     )
 
+    #启动RViz  上面默认为true
     rviz_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(launch_dir, "rviz_launch.py")),
         condition=IfCondition(use_rviz),
@@ -142,7 +144,7 @@ def generate_launch_description():
             "rviz_config": rviz_config_file,
         }.items(),
     )
-
+    #启动导航主体  比如启动时指定slam=true，传到该文件，通过该函数传递到bringup启动文件，启动slam
     bringup_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(launch_dir, "bringup_launch.py")),
         launch_arguments={
@@ -151,13 +153,14 @@ def generate_launch_description():
             "map": map_yaml_file,
             "prior_pcd_file": prior_pcd_file,
             "use_sim_time": use_sim_time,
-            "params_file": params_file,
+            "params_file": params_file,         #传递的是原始参数文件，内部有处理逻辑
             "autostart": autostart,
             "use_composition": use_composition,
             "use_respawn": use_respawn,
         }.items(),
     )
 
+    #手柄遥控
     joy_teleop_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(launch_dir, "joy_teleop_launch.py")),
         launch_arguments={

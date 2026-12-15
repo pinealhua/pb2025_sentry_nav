@@ -13,6 +13,7 @@
 # limitations under the License.
 
 
+#该文件提供二维地图、提供连续运动估计与修正全局定位
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -37,11 +38,11 @@ def generate_launch_description():
     params_file = LaunchConfiguration("params_file")
     use_composition = LaunchConfiguration("use_composition")
     container_name = LaunchConfiguration("container_name")
-    container_name_full = (namespace, "/", container_name)
+    container_name_full = (namespace, "/", container_name) #将命名空间与组件容器名称组织为一组替换内容
     use_respawn = LaunchConfiguration("use_respawn")
     log_level = LaunchConfiguration("log_level")
 
-    lifecycle_nodes = ["map_server"]
+    lifecycle_nodes = ["map_server"]                       #当前定位生命周期管理器负责管理mapserver
 
     # Create our own temporary YAML files that include substitutions
     param_substitutions = {"use_sim_time": use_sim_time, "yaml_filename": map_yaml_file}
@@ -116,25 +117,27 @@ def generate_launch_description():
         "log_level", default_value="info", description="log level"
     )
 
+    
     start_point_lio_node = Node(
-        package="point_lio",
+        package="point_lio",                                    #启动惯性激光里程计
         executable="pointlio_mapping",
         name="point_lio",
         output="screen",
         respawn=use_respawn,
         respawn_delay=2.0,
-        parameters=[
+        parameters=[                                             #多个参数来源
             configured_params,
-            {"prior_pcd.prior_pcd_map_path": prior_pcd_file},
+            {"prior_pcd.prior_pcd_map_path": prior_pcd_file},    #带点号的参数名称，对应yaml的嵌套参数结构
         ],
         arguments=["--ros-args", "--log-level", log_level],
     )
-
+    #config/simulation/nav2_params.yaml   回答机器人发生了怎样的运动
+    
     load_nodes = GroupAction(
         condition=IfCondition(PythonExpression(["not ", use_composition])),
         actions=[
             Node(
-                package="nav2_map_server",
+                package="nav2_map_server",                       #加载并提供二维地图
                 executable="map_server",
                 name="map_server",
                 output="screen",
@@ -144,8 +147,8 @@ def generate_launch_description():
                 arguments=["--ros-args", "--log-level", log_level],
             ),
             Node(
-                package="small_gicp_relocalization",
-                executable="small_gicp_relocalization_node",
+                package="small_gicp_relocalization",              #三维点云重定位
+                executable="small_gicp_relocalization_node",      #匹配两份点云图，获得坐标系的变换关系
                 name="small_gicp_relocalization",
                 output="screen",
                 respawn=use_respawn,
@@ -154,7 +157,7 @@ def generate_launch_description():
                 arguments=["--ros-args", "--log-level", log_level],
             ),
             Node(
-                package="nav2_lifecycle_manager",
+                package="nav2_lifecycle_manager",                  #管理地图服务器生命周期
                 executable="lifecycle_manager",
                 name="lifecycle_manager_localization",
                 output="screen",
@@ -168,6 +171,7 @@ def generate_launch_description():
         ],
     )
 
+    #同时支持独立进程和组件化启动
     load_composable_nodes = LoadComposableNodes(
         condition=IfCondition(use_composition),
         target_container=container_name_full,
