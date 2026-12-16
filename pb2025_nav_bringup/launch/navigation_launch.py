@@ -39,7 +39,7 @@ def generate_launch_description():
     use_respawn = LaunchConfiguration("use_respawn")
     log_level = LaunchConfiguration("log_level")
 
-    lifecycle_nodes = [
+    lifecycle_nodes = [         #生命周期管理
         "controller_server",
         "smoother_server",
         "planner_server",
@@ -114,6 +114,7 @@ def generate_launch_description():
         "log_level", default_value="info", description="log level"
     )
 
+    #近距离地形分析
     start_terrain_analysis_cmd = Node(
         package="terrain_analysis",
         executable="terrainAnalysis",
@@ -125,6 +126,7 @@ def generate_launch_description():
         parameters=[configured_params],
     )
 
+    #扩展范围地形分析
     start_terrain_analysis_ext_cmd = Node(
         package="terrain_analysis_ext",
         executable="terrainAnalysisExt",
@@ -136,11 +138,12 @@ def generate_launch_description():
         parameters=[configured_params],
     )
 
+
     load_nodes = GroupAction(
         condition=IfCondition(PythonExpression(["not ", use_composition])),
         actions=[
             Node(
-                package="loam_interface",
+                package="loam_interface",           #数据处理，里程计与点云坐标变换
                 executable="loam_interface_node",
                 name="loam_interface",
                 output="screen",
@@ -150,7 +153,7 @@ def generate_launch_description():
                 arguments=["--ros-args", "--log-level", log_level],
             ),
             Node(
-                package="sensor_scan_generation",
+                package="sensor_scan_generation",           #点云与tf处理
                 executable="sensor_scan_generation_node",
                 name="sensor_scan_generation",
                 output="screen",
@@ -160,7 +163,7 @@ def generate_launch_description():
                 arguments=["--ros-args", "--log-level", log_level],
             ),
             Node(
-                package="fake_vel_transform",
+                package="fake_vel_transform",               #虚拟速度参考坐标系转换
                 executable="fake_vel_transform_node",
                 name="fake_vel_transform",
                 output="screen",
@@ -170,7 +173,7 @@ def generate_launch_description():
                 arguments=["--ros-args", "--log-level", log_level],
             ),
             Node(
-                package="nav2_controller",
+                package="nav2_controller",                  #路径跟踪与运动控制
                 executable="controller_server",
                 name="controller_server",
                 output="screen",
@@ -178,11 +181,11 @@ def generate_launch_description():
                 respawn_delay=2.0,
                 parameters=[configured_params],
                 arguments=["--ros-args", "--log-level", log_level],
-                remappings=[("cmd_vel", "cmd_vel_controller")],
+                remappings=[("cmd_vel", "cmd_vel_controller")],#话题重映射，需要速度平滑处理
             ),
             Node(
                 package="nav2_smoother",
-                executable="smoother_server",
+                executable="smoother_server",               #路径平滑
                 name="smoother_server",
                 output="screen",
                 respawn=use_respawn,
@@ -192,7 +195,7 @@ def generate_launch_description():
             ),
             Node(
                 package="nav2_planner",
-                executable="planner_server",
+                executable="planner_server",                 #全局路径规划
                 name="planner_server",
                 output="screen",
                 respawn=use_respawn,
@@ -202,7 +205,7 @@ def generate_launch_description():
             ),
             Node(
                 package="nav2_behaviors",
-                executable="behavior_server",
+                executable="behavior_server",                 #恢复行为等操作
                 name="behavior_server",
                 output="screen",
                 respawn=use_respawn,
@@ -212,7 +215,7 @@ def generate_launch_description():
             ),
             Node(
                 package="nav2_bt_navigator",
-                executable="bt_navigator",
+                executable="bt_navigator",                     #行为树任务调度
                 name="bt_navigator",
                 output="screen",
                 respawn=use_respawn,
@@ -224,7 +227,7 @@ def generate_launch_description():
                 ],
             ),
             Node(
-                package="nav2_waypoint_follower",
+                package="nav2_waypoint_follower",               #多航点任务执行
                 executable="waypoint_follower",
                 name="waypoint_follower",
                 output="screen",
@@ -235,7 +238,7 @@ def generate_launch_description():
             ),
             Node(
                 package="nav2_velocity_smoother",
-                executable="velocity_smoother",
+                executable="velocity_smoother",                   #速度指令平滑
                 name="velocity_smoother",
                 output="screen",
                 respawn=use_respawn,
@@ -243,13 +246,13 @@ def generate_launch_description():
                 parameters=[configured_params],
                 arguments=["--ros-args", "--log-level", log_level],
                 remappings=[
-                    ("cmd_vel", "cmd_vel_controller"),  # remap input
-                    ("cmd_vel_smoothed", "cmd_vel_nav2_result"),  # remap output
+                    ("cmd_vel", "cmd_vel_controller"),  # remap input  修改输入话题
+                    ("cmd_vel_smoothed", "cmd_vel_nav2_result"),  # remap output 修改输出话题
                 ],
             ),
             Node(
                 package="nav2_lifecycle_manager",
-                executable="lifecycle_manager",
+                executable="lifecycle_manager",                     #生命周期管理
                 name="lifecycle_manager_navigation",
                 output="screen",
                 arguments=["--ros-args", "--log-level", log_level],
