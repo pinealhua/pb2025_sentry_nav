@@ -329,7 +329,7 @@ controller_server:
   ros__parameters:
     use_sim_time: True
     odom_topic: odometry
-    controller_frequency: 20.0
+    controller_frequency: 20.0                      #控制频率
     min_x_velocity_threshold: 0.001
     min_y_velocity_threshold: 0.5
     min_theta_velocity_threshold: 0.001
@@ -337,16 +337,16 @@ controller_server:
     progress_checker_plugins: ["progress_checker"]
     goal_checker_plugins: ["general_goal_checker"]
     controller_plugins: ["FollowPath"]
-    progress_checker:
+    progress_checker:                               #判断机器人有没有正常向目标移动
       plugin: "nav2_controller::SimpleProgressChecker"
       required_movement_radius: 0.5
       movement_time_allowance: 10.0
-    general_goal_checker:
+    general_goal_checker:                           #判断机器人是否到达目标
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
       xy_goal_tolerance: 0.15
       yaw_goal_tolerance: 6.28
-    FollowPath:
+    FollowPath:                                     #路径跟踪控制器
       plugin: "pb_omni_pid_pursuit_controller::OmniPidPursuitController"
       translation_kp: 3.0       #平移项pid
       translation_ki: 0.1
@@ -379,7 +379,7 @@ controller_server:
       max_velocity_scaling_factor_rate: 0.9             # 速度缩放因子的最大变化率
 
 
-local_costmap:
+local_costmap:      #两层costmap  局部代价地图节点使用了命名空间与节点名称的组合
   local_costmap:
     ros__parameters:
       use_sim_time: True
@@ -491,17 +491,17 @@ map_saver:
     occupied_thresh_default: 0.65
     map_subscribe_transient_local: True
 
-planner_server:
-  ros__parameters:
+planner_server:         #参数属于planner_server节点
+  ros__parameters:      #参数文件规定结构，后面是节点参数
     use_sim_time: True
-    expected_planner_frequency: 10.0
-    planner_plugins: ["GridBased"]    #在nav2的库里面。
-    GridBased:                        #theta*尝试将路径跨越多个栅格，获得不局限固定栅格方向的路径
+    expected_planner_frequency: 10.0  #期望规划频率10hz
+    planner_plugins: ["GridBased"]    #加载一个名为grid的规划器插件，在nav2的库里面。
+    GridBased:                        #指定使用的算法  theta*尝试将路径跨越多个栅格，获得不局限固定栅格方向的路径
       plugin: "nav2_theta_star_planner/ThetaStarPlanner" # In Iron and older versions, "/" was used instead of "::"
-      how_many_corners: 8
-      w_euc_cost: 1.0
-      w_traversal_cost: 10.0
-      w_heuristic_cost: 1.0
+      how_many_corners: 8     #邻接搜索的角点数量
+      w_euc_cost: 1.0         #欧氏距离代价权重
+      w_traversal_cost: 10.0  #地图通行代价权重
+      w_heuristic_cost: 1.0   #启发式代价权重
 
 smoother_server:
   ros__parameters:
