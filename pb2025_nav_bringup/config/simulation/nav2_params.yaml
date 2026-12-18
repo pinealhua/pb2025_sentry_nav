@@ -379,22 +379,22 @@ controller_server:
       max_velocity_scaling_factor_rate: 0.9             # 速度缩放因子的最大变化率
 
 
-local_costmap:      #两层costmap  局部代价地图节点使用了命名空间与节点名称的组合
-  local_costmap:
-    ros__parameters:
+local_costmap:        #两层costmap  局部代价地图节点使用了命名空间与节点名称的组合
+  local_costmap:      #代价地图  0是自由空间 1到252是不同程度的代价  需要距离和代价综合考虑
+    ros__parameters:  #局部代价地图，给controller做局部运动控制与碰撞检查
       use_sim_time: True
-      update_frequency: 10.0
-      publish_frequency: 5.0
-      global_frame: odom
-      robot_base_frame: gimbal_yaw_fake
-      rolling_window: true
+      update_frequency: 10.0    #每秒内部更新十次代价地图
+      publish_frequency: 5.0    #每秒向外发布五次代价地图
+      global_frame: odom        #以odom系作为参考坐标系
+      robot_base_frame: gimbal_yaw_fake     #代价地图使用哪个坐标系代表机器人本体，使用虚拟机器人坐标系
+      rolling_window: true      #滚动窗口5m*5m   机器人移动图覆盖范围跟着移动 
       width: 5
       height: 5
-      resolution: 0.05
-      robot_radius: 0.2
-      plugins: ["static_layer", "intensity_voxel_layer", "inflation_layer"]
-      intensity_voxel_layer:
-        plugin: pb_nav2_costmap_2d::IntensityVoxelLayer
+      resolution: 0.05          #地图分辨率 每个栅格边长0.05m  地图越精细计算开销越大
+      robot_radius: 0.2         #机器人近似半径0.2圆形物体 用于代价计算
+      plugins: ["static_layer", "intensity_voxel_layer", "inflation_layer"]   #分层插件
+      intensity_voxel_layer: #强度体素层  根据实时地形点云更新障碍物
+        plugin: pb_nav2_costmap_2d::IntensityVoxelLayer   #自定义插件
         enabled: true
         track_unknown_space: true
         footprint_clearing_enabled: true
@@ -404,29 +404,29 @@ local_costmap:      #两层costmap  局部代价地图节点使用了命名空�
         origin_z: 0.0
         unknown_threshold: 5
         z_resolution: 0.05
-        z_voxels: 16
+        z_voxels: 16                        #内部处理三维数据
         min_obstacle_height: 0.0
         max_obstacle_height: 2.0
-        min_obstacle_intensity: 0.1
+        min_obstacle_intensity: 0.1         #intensity包含地形高度相关信息
         max_obstacle_intensity: 2.0
-        observation_sources: terrain_map
+        observation_sources: terrain_map    #观测源名称
         terrain_map:
-          data_type: PointCloud2
+          data_type: PointCloud2            #消息类型
           # '<robot_namespace>' keyword shall be replaced with 'namespace' where user defined.
           # It doesn't need to start with '/'
-          topic: <robot_namespace>/terrain_map
+          topic: <robot_namespace>/terrain_map    #订阅的是经过地形分析模块处理之后的点云
           sensor_frame: front_mid360
           min_obstacle_height: 0.0
           max_obstacle_height: 2.0
           obstacle_max_range: 5.0
           obstacle_min_range: 0.2
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
+      static_layer:                             #静态地图层
+        plugin: "nav2_costmap_2d::StaticLayer"  #将建图模块发布的栅格地图引入代价地图
         map_subscribe_transient_local: True
-      inflation_layer:
+      inflation_layer:                          #膨胀层
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 4.0
-        inflation_radius: 0.7
+        cost_scaling_factor: 4.0                #控制膨胀代价随距离增大而衰减的速度
+        inflation_radius: 0.7                   #障碍物周围代价膨胀半径为0.7,根据距离赋予不同通行代价
       always_send_full_costmap: False
 
 global_costmap:
@@ -456,7 +456,7 @@ global_costmap:
         max_obstacle_height: 2.0
         min_obstacle_intensity: 0.1
         max_obstacle_intensity: 2.0
-        observation_sources: terrain_map_ext
+        observation_sources: terrain_map_ext        #使用扩展地图
         terrain_map_ext:
           data_type: PointCloud2
           # '<robot_namespace>' keyword shall be replaced with 'namespace' where user defined.
