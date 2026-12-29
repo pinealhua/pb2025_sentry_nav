@@ -53,7 +53,7 @@ private:
 
   message_filters::Subscriber<nav_msgs::msg::Odometry> odom_sub_filter_;
   message_filters::Subscriber<nav_msgs::msg::Path> local_plan_sub_filter_;
-  using SyncPolicy =
+  using SyncPolicy =    //时间同步策略
     message_filters::sync_policies::ApproximateTime<nav_msgs::msg::Odometry, nav_msgs::msg::Path>;
   std::unique_ptr<message_filters::Synchronizer<SyncPolicy>> sync_;
 

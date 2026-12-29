@@ -24,10 +24,11 @@ constexpr double EPSILON = 1e-5;
 constexpr double CONTROLLER_TIMEOUT = 0.5;
 
 FakeVelTransform::FakeVelTransform(const rclcpp::NodeOptions & options)
-: Node("fake_vel_transform", options)
+: Node("fake_vel_transform", options)       //构造函数初始化节点
 {
   RCLCPP_INFO(get_logger(), "Start FakeVelTransform!");
 
+  //声明参数  参数名称和默认值
   this->declare_parameter<std::string>("robot_base_frame", "gimbal_link");
   this->declare_parameter<std::string>("fake_robot_base_frame", "gimbal_link_fake");
   this->declare_parameter<std::string>("odom_topic", "odom");
@@ -37,6 +38,7 @@ FakeVelTransform::FakeVelTransform(const rclcpp::NodeOptions & options)
   this->declare_parameter<std::string>("output_cmd_vel_topic", "");
   this->declare_parameter<float>("init_spin_speed", 0.0);
 
+  //读取参数  将ros2参数读取到c++类成员变量里面 后面的成员变量在头文件定义
   this->get_parameter("robot_base_frame", robot_base_frame_);
   this->get_parameter("fake_robot_base_frame", fake_robot_base_frame_);
   this->get_parameter("odom_topic", odom_topic_);
@@ -46,17 +48,20 @@ FakeVelTransform::FakeVelTransform(const rclcpp::NodeOptions & options)
   this->get_parameter("output_cmd_vel_topic", output_cmd_vel_topic_);
   this->get_parameter("init_spin_speed", spin_speed_);
 
+  //创建tf广播和发布者
   tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 
   cmd_vel_chassis_pub_ =
     this->create_publisher<geometry_msgs::msg::Twist>(output_cmd_vel_topic_, 1);
 
+  //创建订阅者 收到<>类型的数据 从topic里面接收，接收之后执行callback函数
   cmd_spin_sub_ = this->create_subscription<example_interfaces::msg::Float32>(
     cmd_spin_topic_, 1, std::bind(&FakeVelTransform::cmdSpinCallback, this, std::placeholders::_1));
   cmd_vel_sub_ = this->create_subscription<geometry_msgs::msg::Twist>(
     input_cmd_vel_topic_, 10,
     std::bind(&FakeVelTransform::cmdVelCallback, this, std::placeholders::_1));
 
+  //消息过滤订阅 消息根据时间戳进行同步
   odom_sub_filter_.subscribe(this, odom_topic_);
   local_plan_sub_filter_.subscribe(this, local_plan_topic_);
   odom_sub_filter_.registerCallback(
@@ -68,7 +73,7 @@ FakeVelTransform::FakeVelTransform(const rclcpp::NodeOptions & options)
   // We consider the velocity is published at the same time as local_plan.
   // Therefore, we use ApproximateTime policy to synchronize `cmd_vel` and `odometry`.
   sync_ = std::make_unique<message_filters::Synchronizer<SyncPolicy>>(
-    SyncPolicy(100), odom_sub_filter_, local_plan_sub_filter_);
+    SyncPolicy(100), odom_sub_filter_, local_plan_sub_filter_); //告诉同步器需要匹配哪两个订阅者
   sync_->registerCallback(
     std::bind(&FakeVelTransform::syncCallback, this, std::placeholders::_1, std::placeholders::_2));
 
@@ -77,18 +82,20 @@ FakeVelTransform::FakeVelTransform(const rclcpp::NodeOptions & options)
     std::chrono::milliseconds(20), std::bind(&FakeVelTransform::publishTransform, this));
 }
 
+//收到新消息就更新自旋速度，yaml中配置自旋速度为3.14弧度
 void FakeVelTransform::cmdSpinCallback(const example_interfaces::msg::Float32::SharedPtr msg)
 {
   spin_speed_ = msg->data;
-}
+} 
 
+//获取yaw轴角度   从里程计获取姿态四元数，通过函数转换为yaw轴相对于odom系角度
 void FakeVelTransform::odometryCallback(const nav_msgs::msg::Odometry::ConstSharedPtr & msg)
 {
   // NOTE: Haven't synced with local_plan
   if ((rclcpp::Clock().now() - last_controller_activate_time_).seconds() > CONTROLLER_TIMEOUT) {
     current_robot_base_angle_ = tf2::getYaw(msg->pose.pose.orientation);
   }
-}
+} 
 
 void FakeVelTransform::cmdVelCallback(const geometry_msgs::msg::Twist::SharedPtr msg)
 {
@@ -132,6 +139,7 @@ void FakeVelTransform::syncCallback(
   cmd_vel_chassis_pub_->publish(aft_tf_vel);
 }
 
+//建立虚拟坐标系
 void FakeVelTransform::publishTransform()
 {
   geometry_msgs::msg::TransformStamped t;
@@ -144,10 +152,11 @@ void FakeVelTransform::publishTransform()
   tf_broadcaster_->sendTransform(t);
 }
 
+//速度解算  twist是nav2输出的速度指令 
 geometry_msgs::msg::Twist FakeVelTransform::transformVelocity(
   const geometry_msgs::msg::Twist::SharedPtr & twist, float yaw_diff)
 {
-  geometry_msgs::msg::Twist aft_tf_vel;
+  geometry_msgs::msg::Twist aft_tf_vel;   //坐标变换之后的速度指令     spin_speed是自旋速度
   aft_tf_vel.angular.z = twist->angular.z + spin_speed_;
   aft_tf_vel.linear.x = twist->linear.x * cos(yaw_diff) + twist->linear.y * sin(yaw_diff);
   aft_tf_vel.linear.y = -twist->linear.x * sin(yaw_diff) + twist->linear.y * cos(yaw_diff);
