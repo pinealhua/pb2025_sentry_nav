@@ -3,29 +3,29 @@
       main_tree_to_execute="MainTree">
   <BehaviorTree ID="MainTree">
     <RecoveryNode name="NavigateRecovery"
-                  number_of_retries="10">
-      <PipelineSequence name="NavigateWithReplanning">
-        <RateController hz="3.0">
+                  number_of_retries="10">                 //系统级恢复
+      <PipelineSequence name="NavigateWithReplanning">    //边走边规划的实现机制 允许执行任务跟踪的同时继续检查前面的节点
+        <RateController hz="3.0">                         //限制子节点重新执行的频率
           <RecoveryNode name="ComputePathToPose"
-                        number_of_retries="1">
-            <ComputePathToPose goal="{goal}"
-                               path="{path}"
-                               planner_id="GridBased"/>
+                        number_of_retries="1">            //有一次重新规划的机会
+            <ComputePathToPose goal="{goal}"              //输入目标位置和姿态
+                               path="{path}"              //输出全局路径
+                               planner_id="GridBased"/>   //使用哪个全局规划器
             <ClearEntireCostmap name="ClearGlobalCostmap-Context"
                                 service_name="global_costmap/clear_entirely_global_costmap"/>
           </RecoveryNode>
         </RateController>
         <RecoveryNode name="FollowPath"
                       number_of_retries="10">
-          <FollowPath path="{path}"
-                      controller_id="FollowPath"/>
-          <ClearEntireCostmap name="ClearLocalCostmap-Context"
-                              service_name="local_costmap/clear_entirely_local_costmap"/>
+          <FollowPath path="{path}"                        //输入路径
+                      controller_id="FollowPath"/>         //读取路径
+          <ClearEntireCostmap name="ClearLocalCostmap-Context"                                //
+                              service_name="local_costmap/clear_entirely_local_costmap"/>     //清除局部代价地图
         </RecoveryNode>
       </PipelineSequence>
       <ReactiveFallback name="RecoveryFallback">
         <GoalUpdated/>
-        <RoundRobin name="RecoveryActions">
+        <RoundRobin name="RecoveryActions">                 //轮询执行
           <Sequence name="ClearingActions">
             <ClearEntireCostmap name="ClearLocalCostmap-Subtree"
                                 service_name="local_costmap/clear_entirely_local_costmap"/>

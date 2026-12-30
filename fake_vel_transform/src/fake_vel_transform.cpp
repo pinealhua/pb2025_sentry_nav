@@ -123,13 +123,13 @@ void FakeVelTransform::syncCallback(
   const nav_msgs::msg::Odometry::ConstSharedPtr & odom_msg,
   const nav_msgs::msg::Path::ConstSharedPtr & /*local_plan_msg*/)
 {
-  std::lock_guard<std::mutex> lock(cmd_vel_mutex_);
+  std::lock_guard<std::mutex> lock(cmd_vel_mutex_);       //互斥锁
   geometry_msgs::msg::Twist::SharedPtr current_cmd_vel;
   {
-    if (!latest_cmd_vel_) {
+    if (!latest_cmd_vel_) {   //判断是否是空指针
       return;
     }
-    current_cmd_vel = latest_cmd_vel_;
+    current_cmd_vel = latest_cmd_vel_;   //智能指针复制，指向同一个消息对象
   }
 
   current_robot_base_angle_ = tf2::getYaw(odom_msg->pose.pose.orientation);

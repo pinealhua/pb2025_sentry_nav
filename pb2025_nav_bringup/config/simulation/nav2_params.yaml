@@ -1,13 +1,15 @@
 ign_sim_pointcloud_tool:
   ros__parameters:
+    reliable_qos: true  # Reliable cloud transport in simulation
     pcd_topic: livox/lidar
     n_scan: 32
-    horizon_scan: 1875
+    horizon_scan: 1000
     ang_bottom: 7.0
     ang_res_y: 1.84375  # (7+52) / 32
 
 point_lio:
   ros__parameters:
+    reliable_qos: true  # Reliable cloud transport in simulation
     use_imu_as_input: False                             # Change to True to use IMU as input of Point-LIO
     prop_at_freq_of_imu: True
     check_satu: True
@@ -494,7 +496,7 @@ map_saver:
 planner_server:         #参数属于planner_server节点
   ros__parameters:      #参数文件规定结构，后面是节点参数
     use_sim_time: True
-    expected_planner_frequency: 10.0  #期望规划频率10hz
+    expected_planner_frequency: 10.0  #期望规划频率10hz，单次规划耗时上限为100ms
     planner_plugins: ["GridBased"]    #加载一个名为grid的规划器插件，在nav2的库里面。
     GridBased:                        #指定使用的算法  theta*尝试将路径跨越多个栅格，获得不局限固定栅格方向的路径
       plugin: "nav2_theta_star_planner/ThetaStarPlanner" # In Iron and older versions, "/" was used instead of "::"

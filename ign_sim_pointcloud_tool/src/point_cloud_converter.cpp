@@ -38,8 +38,22 @@ PointCloudConverter::PointCloudConverter(const rclcpp::NodeOptions & options)
   pcd_sub_ = this->create_subscription<sensor_msgs::msg::PointCloud2>(
     pcd_topic_, 10, std::bind(&PointCloudConverter::lidarHandle, this, std::placeholders::_1));
 
+  const bool reliable_qos =
+    this->declare_parameter<bool>("reliable_qos", false);
+
+  rclcpp::SensorDataQoS cloud_qos;
+
+  if (reliable_qos) {
+    cloud_qos.reliable();
+    RCLCPP_INFO(this->get_logger(),
+      "PointCloud publisher QoS: RELIABLE");
+  } else {
+    RCLCPP_INFO(this->get_logger(),
+      "PointCloud publisher QoS: BEST_EFFORT");
+  }
+
   pcd_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>(
-    "velodyne_points", rclcpp::SensorDataQoS());
+    "velodyne_points", cloud_qos);
 
   RCLCPP_INFO(this->get_logger(), "Listening to lidar topic: %s", pcd_topic_.c_str());
 }
